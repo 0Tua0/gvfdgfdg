@@ -1,0 +1,810 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0d0b08;--bg2:#141208;--bg3:#1c1810;--bg4:#24201a;
+  --border:#2e2618;--border2:#3e3628;--border3:#504838;
+  --gold:#b8922a;--gold2:#d4aa40;--gold3:#f0cc70;--gold-dim:#5a4412;
+  --red:#7a1a1a;--red2:#a83020;--blood:#c04030;
+  --blue:#141e4a;--blue2:#203a8a;--blue3:#3a6adc;
+  --text:#c0a870;--text2:#806848;--text3:#504028;
+  --white:#f0e0c0;
+  --boss-glow:rgba(180,20,20,.4);
+}
+body{font-family:'EB Garamond',serif;background:var(--bg);}
+.root{background:var(--bg);border:1px solid var(--border2);overflow:hidden;position:relative;}
+.screen{display:none;flex-direction:column;}
+.screen.active{display:flex;}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:6px 13px;display:flex;align-items:center;gap:9px;height:42px;flex-shrink:0;}
+.tb-title{font-family:'Cinzel',serif;font-size:12px;color:var(--gold);letter-spacing:1px;flex:1;}
+.tb-badge{font-family:'Cinzel',serif;font-size:8px;color:var(--gold-dim);letter-spacing:1px;background:var(--bg3);border:1px solid var(--border);padding:2px 7px;}
+.tb-btn{font-family:'Cinzel',serif;font-size:8px;color:var(--text3);letter-spacing:1px;background:transparent;border:1px solid var(--border);padding:3px 8px;cursor:pointer;}
+.tb-btn:hover{color:var(--text2);border-color:var(--border2);}
+
+/* ===== CUTSCENE ===== */
+#cs{height:600px;background:#000;}
+.cs-art{height:286px;position:relative;overflow:hidden;flex-shrink:0;}
+#cs-canvas{display:block;width:100%;height:286px;}
+.cs-vign{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.75)100%);pointer-events:none;}
+.cs-fade{position:absolute;bottom:0;left:0;right:0;height:70px;background:linear-gradient(transparent,#000);pointer-events:none;}
+.cs-panel{background:rgba(8,6,4,.94);border-top:1px solid var(--border3);padding:14px 22px 10px;flex:1;}
+.cs-loc{font-family:'Cinzel',serif;font-size:9px;color:var(--gold-dim);letter-spacing:3px;text-transform:uppercase;margin-bottom:5px;}
+.cs-quote{font-family:'EB Garamond',serif;font-size:14px;color:var(--white);line-height:1.8;font-style:italic;min-height:66px;}
+.cs-speaker{font-family:'Cinzel',serif;font-size:9px;color:var(--gold);letter-spacing:1px;margin-top:7px;text-align:right;}
+.cs-foot{display:flex;align-items:center;justify-content:space-between;padding:9px 22px 12px;border-top:1px solid var(--border);}
+.cs-dots{display:flex;gap:5px;}
+.cs-dot{width:5px;height:5px;border-radius:50%;background:var(--border3);}
+.cs-dot.on{background:var(--gold);}
+.cs-btn{font-family:'Cinzel',serif;font-size:10px;color:var(--gold);letter-spacing:2px;background:transparent;border:1px solid var(--gold-dim);padding:5px 14px;cursor:pointer;}
+.cs-btn:hover{border-color:var(--gold);color:var(--gold3);}
+.cs-skip{font-family:'Cinzel',serif;font-size:9px;color:var(--text3);background:none;border:none;cursor:pointer;letter-spacing:1px;}
+.cs-skip:hover{color:var(--text2);}
+
+/* ===== TITLE ===== */
+#title{height:600px;background:var(--bg);align-items:center;justify-content:center;position:relative;overflow:hidden;}
+#title-bg{position:absolute;inset:0;opacity:.18;}
+.t-frame{position:absolute;inset:14px;border:1px solid var(--border2);pointer-events:none;}
+.tc{position:absolute;width:22px;height:22px;}
+.tc-tl{top:14px;left:14px;border-top:1px solid var(--gold-dim);border-left:1px solid var(--gold-dim);}
+.tc-tr{top:14px;right:14px;border-top:1px solid var(--gold-dim);border-right:1px solid var(--gold-dim);}
+.tc-bl{bottom:14px;left:14px;border-bottom:1px solid var(--gold-dim);border-left:1px solid var(--gold-dim);}
+.tc-br{bottom:14px;right:14px;border-bottom:1px solid var(--gold-dim);border-right:1px solid var(--gold-dim);}
+.title-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;}
+.t-eyebrow{font-family:'Cinzel',serif;font-size:9px;color:var(--gold-dim);letter-spacing:5px;text-transform:uppercase;margin-bottom:14px;}
+.t-main{font-family:'Cinzel Decorative',serif;font-size:36px;font-weight:700;color:var(--gold2);text-align:center;line-height:1;margin-bottom:6px;}
+.t-sub{font-family:'Cinzel',serif;font-size:12px;color:var(--gold-dim);letter-spacing:5px;margin-bottom:8px;}
+.t-rule{width:200px;height:1px;background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);margin:0 auto 24px;}
+
+/* Difficulty selector */
+.diff-wrap{margin-bottom:20px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.diff-label{font-family:'Cinzel',serif;font-size:9px;color:var(--gold-dim);letter-spacing:2px;text-transform:uppercase;}
+.diff-select{font-family:'Cinzel',serif;font-size:11px;color:var(--gold);background:var(--bg3);border:1px solid var(--gold-dim);padding:6px 14px;cursor:pointer;letter-spacing:1px;outline:none;width:200px;appearance:none;text-align:center;}
+.diff-select option{background:var(--bg2);color:var(--text);}
+.diff-desc{font-family:'EB Garamond',serif;font-size:11px;color:var(--text3);font-style:italic;text-align:center;max-width:220px;}
+
+.tmenu{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.tmb{width:200px;padding:9px 0;font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;cursor:pointer;border:none;background:transparent;transition:all .15s;}
+.tmb.pri{background:var(--gold-dim);color:var(--white);border:1px solid var(--gold);}
+.tmb.pri:hover{background:var(--gold);color:var(--bg);}
+.tmb.sec{color:var(--gold-dim);border:1px solid var(--border2);}
+.tmb.sec:hover{border-color:var(--gold-dim);color:var(--text);}
+.tmb.gho{color:var(--text3);border:1px solid var(--border);}
+.tmb.gho:hover{color:var(--text2);}
+.t-lore{position:absolute;bottom:20px;font-family:'EB Garamond',serif;font-size:11px;color:var(--text3);font-style:italic;text-align:center;z-index:2;}
+
+/* ===== INSTRUCTIONS ===== */
+#instr{height:600px;}
+.instr-body{flex:1;overflow-y:auto;padding:12px 16px;}
+.isec{background:var(--bg2);border:1px solid var(--border);margin-bottom:8px;padding:10px 12px;}
+.isec h3{font-family:'Cinzel',serif;font-size:10px;color:var(--gold);letter-spacing:1px;margin-bottom:6px;}
+.isec p,.isec li{font-family:'EB Garamond',serif;font-size:12px;color:var(--text);line-height:1.65;}
+.isec ul{padding-left:14px;margin-top:3px;}
+.igrid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px;}
+.icard{background:var(--bg3);border:1px solid var(--border);padding:7px;}
+.icard b{font-family:'Cinzel',serif;font-size:9px;color:var(--gold);display:block;margin-bottom:2px;}
+.icard span{font-size:11px;color:var(--text2);}
+
+/* ===== UPGRADE ===== */
+#upgrade{height:600px;}
+.upg-body{flex:1;overflow-y:auto;padding:10px 12px;}
+.upg-gold{font-family:'Cinzel',serif;font-size:11px;color:var(--gold2);padding:6px 10px;background:var(--bg2);border:1px solid var(--gold-dim);text-align:center;margin-bottom:8px;}
+.ugrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.ucard{background:var(--bg2);border:1px solid var(--border);padding:9px;}
+.ucard-head{display:flex;align-items:center;gap:6px;margin-bottom:7px;}
+.ubadge{width:28px;height:28px;background:var(--blue);border:1px solid var(--blue2);display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-size:7px;color:var(--blue3);flex-shrink:0;}
+.uname{font-family:'Cinzel',serif;font-size:10px;color:var(--gold);}
+.ucls{font-family:'EB Garamond',serif;font-size:9px;color:var(--text3);font-style:italic;}
+.ustat{display:flex;align-items:center;gap:4px;margin-bottom:2px;}
+.ustat-l{font-family:'Cinzel',serif;font-size:7px;color:var(--text3);width:16px;}
+.ustat-t{flex:1;height:3px;background:var(--bg3);overflow:hidden;}
+.ustat-f{height:100%;}
+.ustat-f.hp{background:#2a6a2a;}.ustat-f.mp{background:#2a3a8a;}.ustat-f.atk{background:#8a3a1a;}.ustat-f.mv{background:#4a6a2a;}
+.ustat-v{font-size:9px;color:var(--text3);width:18px;text-align:right;}
+.udiv{border-top:1px solid var(--border);margin:6px 0;}
+.ubtn{width:100%;padding:4px 5px;font-family:'Cinzel',serif;font-size:8px;background:transparent;border:1px solid var(--border2);color:var(--gold-dim);cursor:pointer;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center;transition:all .1s;}
+.ubtn:hover:not(:disabled){border-color:var(--gold);color:var(--gold);}
+.ubtn:disabled{opacity:.3;cursor:not-allowed;}
+.ucost{font-size:7px;color:var(--gold-dim);}
+
+/* ===== MAP ===== */
+#map-scr{height:600px;}
+.map-body{display:grid;grid-template-columns:1fr 175px;flex:1;overflow:hidden;}
+.map-canvas{background:var(--bg2);position:relative;overflow:hidden;}
+.map-panel{background:var(--bg);border-left:1px solid var(--border);padding:10px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;}
+.ms-lbl{font-family:'Cinzel',serif;font-size:8px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:1px;}
+.leg-row{display:flex;align-items:center;gap:5px;font-family:'EB Garamond',serif;font-size:11px;color:var(--text2);}
+.leg-d{width:7px;height:7px;border-radius:50%;}
+.ncard{background:var(--bg2);border:1px solid var(--gold-dim);padding:8px;}
+.ncard.boss-node{border-color:var(--blood);background:#1a0808;}
+.nc-name{font-family:'Cinzel',serif;font-size:10px;color:var(--gold);margin-bottom:2px;}
+.nc-name.boss{color:#ff6a6a;}
+.nc-boss-tag{font-family:'Cinzel',serif;font-size:8px;color:var(--blood);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.nc-desc{font-family:'EB Garamond',serif;font-size:11px;color:var(--text2);line-height:1.4;font-style:italic;margin-bottom:6px;}
+.nc-btn{width:100%;padding:6px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;color:var(--white);background:var(--red);border:1px solid var(--blood);cursor:pointer;}
+.nc-btn:hover{background:var(--blood);}
+.nc-btn.boss-btn{background:#5a0808;border-color:#aa1a1a;}
+.nc-btn.boss-btn:hover{background:#7a1010;}
+.pi{display:flex;align-items:center;gap:5px;margin-bottom:4px;}
+.pi-b{width:22px;height:22px;background:var(--blue);border:1px solid var(--blue2);display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-size:7px;color:var(--blue3);flex-shrink:0;}
+.pi-n{font-family:'Cinzel',serif;font-size:9px;color:var(--gold-dim);}
+.pi-c{font-family:'EB Garamond',serif;font-size:9px;color:var(--text3);}
+#map-tip{position:absolute;display:none;background:var(--bg2);border:1px solid var(--border2);padding:7px 10px;pointer-events:none;min-width:130px;z-index:10;}
+#tip-t{font-family:'Cinzel',serif;font-size:10px;color:var(--gold);margin-bottom:2px;}
+#tip-d{font-family:'EB Garamond',serif;font-size:11px;color:var(--text2);line-height:1.4;font-style:italic;}
+
+/* ===== BATTLE ===== */
+#battle{height:600px;}
+.b-main{display:grid;grid-template-columns:1fr 194px;flex:1;overflow:hidden;min-height:0;}
+.field-wrap{background:#0c0a05;padding:5px;overflow:hidden;position:relative;}
+#bc{display:block;width:100%;height:100%;}
+.bside{background:var(--bg);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.portraits{display:flex;gap:2px;padding:6px 6px 4px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;}
+.ppip{flex:1;border:1px solid var(--border2);background:var(--bg3);padding:3px 2px;cursor:pointer;text-align:center;position:relative;}
+.ppip:hover{border-color:var(--gold-dim);}
+.ppip.on{border-color:var(--gold);background:var(--bg4);}
+.ppip.done{opacity:.35;}
+.ppip-a{font-family:'Cinzel',serif;font-size:7px;color:var(--text2);display:block;}
+.ppip-hp{position:absolute;bottom:2px;left:2px;right:2px;height:2px;background:var(--bg);overflow:hidden;}
+.ppip-hf{height:100%;}
+.ppip-hf.ok{background:#3a8a3a;}.ppip-hf.low{background:#8a7a1a;}.ppip-hf.crit{background:#8a1a1a;}
+
+/* Boss HP bar at top of battle */
+.boss-hpbar-wrap{display:none;background:var(--bg2);border-bottom:1px solid var(--blood);padding:5px 10px;flex-shrink:0;}
+.boss-hpbar-wrap.show{display:block;}
+.boss-hpbar-name{font-family:'Cinzel',serif;font-size:9px;color:#ff6a6a;letter-spacing:1px;margin-bottom:3px;display:flex;justify-content:space-between;}
+.boss-hpbar-track{height:6px;background:#1a0808;border:1px solid var(--blood);}
+.boss-hpbar-fill{height:100%;background:linear-gradient(90deg,#8a0808,#cc2020);transition:width .3s;}
+
+.hinfo{padding:7px 8px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.hname{font-family:'Cinzel',serif;font-size:11px;color:var(--gold);margin-bottom:1px;}
+.hcls{font-family:'EB Garamond',serif;font-size:10px;color:var(--text3);font-style:italic;margin-bottom:5px;}
+.brow{display:flex;align-items:center;gap:4px;margin-bottom:3px;}
+.blbl{font-family:'Cinzel',serif;font-size:7px;color:var(--text3);width:16px;}
+.btrk{flex:1;height:4px;background:var(--bg3);border:1px solid var(--border);overflow:hidden;}
+.bfill{height:100%;transition:width .2s;}
+.bfill.hp{background:#2a6a2a;}.bfill.mp{background:#2a3a8a;}.bfill.ap{background:var(--gold-dim);}
+.bval{font-family:'EB Garamond',serif;font-size:9px;color:var(--text3);width:24px;text-align:right;}
+.actpanel{padding:5px 6px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:3px;}
+.abtn{padding:5px 2px;border:1px solid var(--border2);background:var(--bg2);font-family:'Cinzel',serif;font-size:8px;letter-spacing:.3px;color:var(--text3);cursor:pointer;text-align:center;transition:all .1s;}
+.abtn:hover:not(:disabled){border-color:var(--gold-dim);color:var(--gold-dim);}
+.abtn.on{border-color:var(--gold);background:var(--bg3);color:var(--gold);}
+.abtn:disabled{opacity:.2;cursor:not-allowed;}
+.abtn.ab{border-color:#2a1a5a;color:#6a5aaa;}
+.abtn.ab:hover:not(:disabled){border-color:#5a4aaa;color:#9a8adc;}
+.abtn.ab.on{background:#1a1030;border-color:#7a6adc;color:#b0a0ff;}
+.acost{display:block;font-size:7px;opacity:.6;margin-top:1px;}
+.logbox{flex:1;overflow-y:auto;padding:5px 7px;min-height:0;}
+.ll{font-family:'EB Garamond',serif;font-size:10px;color:var(--text3);line-height:1.5;padding:2px 0;border-bottom:1px solid var(--bg2);}
+.ll.hi{color:var(--gold);}.ll.dmg{color:#c04040;}.ll.mag{color:#7070cc;}.ll.hel{color:#3a8a3a;}.ll.sys{color:var(--text3);}.ll.boss{color:#ff6a6a;font-weight:600;}
+.sfoot{padding:5px 7px;border-top:1px solid var(--border);flex-shrink:0;}
+.etbtn{width:100%;padding:7px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;color:var(--text);background:var(--bg3);border:1px solid var(--border2);cursor:pointer;}
+.etbtn:hover{border-color:var(--gold-dim);color:var(--gold);}
+.phase-tag{font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;padding:2px 8px;border:1px solid;}
+.phase-tag.hero{color:#6adc6a;border-color:#2a6a2a;background:#060e06;}
+.phase-tag.enemy{color:#dc6a6a;border-color:#6a2a2a;background:#0e0606;}
+.leg-bar{display:flex;gap:6px;align-items:center;padding:3px 6px;background:var(--bg2);border-top:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;}
+.leg-i{display:flex;align-items:center;gap:3px;font-family:'Cinzel',serif;font-size:7px;color:var(--text3);letter-spacing:.3px;}
+.leg-s{width:9px;height:9px;border:1px solid rgba(255,255,255,.08);}
+
+/* OVERLAY */
+.ovlay{display:none;position:absolute;inset:0;background:rgba(4,3,2,.9);align-items:center;justify-content:center;z-index:50;}
+.ovlay.show{display:flex;}
+.ocard{background:var(--bg2);border:1px solid var(--gold-dim);padding:24px 32px;text-align:center;max-width:300px;width:100%;position:relative;}
+.ocard::before{content:'';position:absolute;inset:5px;border:1px solid var(--border);}
+.ocard.boss-win{border-color:var(--blood);}
+.ocard.boss-win::before{border-color:#3a0808;}
+.oico{font-size:28px;margin-bottom:8px;}
+.otitle{font-family:'Cinzel',serif;font-size:18px;color:var(--gold2);margin-bottom:5px;letter-spacing:1px;}
+.otitle.boss{color:#ff8a6a;}
+.obody{font-family:'EB Garamond',serif;font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:12px;font-style:italic;}
+.ogold{font-family:'Cinzel',serif;font-size:10px;color:var(--gold2);margin-bottom:12px;}
+.oact{width:100%;padding:8px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;color:var(--white);background:var(--red);border:1px solid var(--blood);cursor:pointer;margin-bottom:4px;transition:background .15s;}
+.oact:hover{background:var(--blood);}
+.oact.sec{background:transparent;color:var(--gold-dim);border-color:var(--border2);}
+.oact.sec:hover{border-color:var(--gold-dim);color:var(--gold);}
+
+/* Boss intro overlay */
+.boss-intro{display:none;position:absolute;inset:0;background:rgba(4,2,2,.95);align-items:center;justify-content:center;z-index:40;flex-direction:column;gap:16px;}
+.boss-intro.show{display:flex;}
+.boss-intro-art{width:120px;height:120px;position:relative;}
+.boss-name-big{font-family:'Cinzel Decorative',serif;font-size:20px;color:#ff4a4a;text-align:center;letter-spacing:2px;}
+.boss-title-small{font-family:'Cinzel',serif;font-size:10px;color:var(--blood);letter-spacing:3px;text-transform:uppercase;text-align:center;}
+.boss-intro-quote{font-family:'EB Garamond',serif;font-size:13px;color:var(--text2);font-style:italic;text-align:center;max-width:280px;line-height:1.7;}
+.boss-intro-btn{font-family:'Cinzel',serif;font-size:10px;color:#ff8a8a;background:transparent;border:1px solid var(--blood);padding:8px 20px;cursor:pointer;letter-spacing:2px;}
+.boss-intro-btn:hover{background:#1a0808;}
+</style>
+
+<div class="root" id="root">
+
+<!-- CUTSCENE -->
+<div id="cs" class="screen active">
+  <div class="cs-art"><canvas id="cs-canvas" width="680" height="286"></canvas><div class="cs-vign"></div><div class="cs-fade"></div></div>
+  <div class="cs-panel"><div class="cs-loc" id="cs-loc"></div><div class="cs-quote" id="cs-quote"></div><div class="cs-speaker" id="cs-speaker"></div></div>
+  <div class="cs-foot"><div class="cs-dots" id="cs-dots"></div><div style="display:flex;align-items:center;gap:12px;"><button class="cs-skip" onclick="skipCs()">Skip Prologue</button><button class="cs-btn" id="cs-next" onclick="nextSlide()">Continue</button></div></div>
+</div>
+
+<!-- TITLE -->
+<div id="title" class="screen">
+  <canvas id="title-bg"></canvas>
+  <div class="t-frame"></div>
+  <div class="tc tc-tl"></div><div class="tc tc-tr"></div><div class="tc tc-bl"></div><div class="tc tc-br"></div>
+  <div class="title-inner">
+    <div class="t-eyebrow">The Chronicles of Krynn</div>
+    <div class="t-main">War of<br>the Lance</div>
+    <div class="t-sub">Dragonlance</div>
+    <div class="t-rule"></div>
+    <div class="diff-wrap">
+      <div class="diff-label">Difficulty</div>
+      <select class="diff-select" id="diff-sel" onchange="onDiffChange()">
+        <option value="squire">Squire — Easy</option>
+        <option value="knight" selected>Knight — Normal</option>
+        <option value="highlord">Highlord — Hard</option>
+        <option value="dragonlord">Dragonlord — Nightmare</option>
+      </select>
+      <div class="diff-desc" id="diff-desc">Standard challenge. Recommended for first-time players.</div>
+    </div>
+    <div class="tmenu">
+      <button class="tmb pri" onclick="goMap()">Begin Campaign</button>
+      <button class="tmb sec" onclick="goUpgrade()">Upgrade Heroes</button>
+      <button class="tmb sec" onclick="goInstr()">How to Play</button>
+      <button class="tmb gho" onclick="resetGame();goMap()">New Game</button>
+    </div>
+  </div>
+  <div class="t-lore">"The gods have returned. The lance is forged. Now the War of the Lance begins."</div>
+</div>
+
+<!-- INSTRUCTIONS -->
+<div id="instr" class="screen">
+  <div class="topbar"><div class="tb-title">How to Play</div><button class="tb-btn" onclick="goTitle()">Back</button></div>
+  <div class="instr-body">
+    <div class="isec"><h3>The Campaign</h3><p>Lead the Heroes of the Lance across 10 battles. Five battles feature <b style="color:#ff6a6a;font-style:normal;">Boss Encounters</b> — powerful named enemies with special abilities. Win gold, upgrade heroes, and face Takhisis at the Dragon Throne.</p></div>
+    <div class="isec"><h3>Battle Flow</h3><ul><li>Click a hero portrait to select them</li><li>Choose Move, Attack, Ability or Wait — then click the glowing tile</li><li>Press End Turn — enemies then move</li><li>Defeat all enemies to win</li></ul></div>
+    <div class="isec"><h3>Boss Battles</h3><p>Boss enemies have a large HP bar at the top of the battle screen and special phases — when reduced to 50% HP, they may <b style="color:#ff6a6a;font-style:normal;">Enrage</b>, gaining bonus attack and movement. Watch for the warning!</p></div>
+    <div class="isec"><h3>Difficulty</h3><div class="igrid"><div class="icard"><b>Squire — Easy</b><span>Enemies deal 70% damage. Bosses have 75% HP.</span></div><div class="icard"><b>Knight — Normal</b><span>Standard balance. Recommended starting point.</span></div><div class="icard"><b>Highlord — Hard</b><span>Enemies deal 130% damage. Bosses gain +20% HP.</span></div><div class="icard"><b>Dragonlord — Nightmare</b><span>Enemies deal 160% damage. Bosses enrage at 75% HP.</span></div></div></div>
+    <div class="isec"><h3>Actions</h3><div class="igrid"><div class="icard"><b>Move — 1 AP</b><span>Walk to green-outlined tiles within range.</span></div><div class="icard"><b>Attack — 2 AP</b><span>Strike an adjacent red-outlined enemy.</span></div><div class="icard"><b>Ability — varies</b><span>Each hero has a unique power.</span></div><div class="icard"><b>Wait — Free</b><span>End hero's turn without acting.</span></div></div></div>
+    <div style="text-align:center;padding-top:4px;"><button class="tmb pri" style="width:auto;padding:9px 22px;" onclick="goTitle()">Return to Menu</button></div>
+  </div>
+</div>
+
+<!-- UPGRADE -->
+<div id="upgrade" class="screen">
+  <div class="topbar"><div class="tb-title">Upgrade Heroes</div><div class="tb-badge" id="upg-badge">Gold: 0</div><button class="tb-btn" onclick="goTitle()">Back</button></div>
+  <div class="upg-body"><div class="upg-gold">Treasury: <span id="upg-gold">0</span> Gold</div><div class="ugrid" id="ugrid"></div></div>
+</div>
+
+<!-- MAP -->
+<div id="map-scr" class="screen">
+  <div class="topbar"><div class="tb-title">Ansalon — Campaign Map</div><div class="tb-badge" id="map-badge">0 / 10</div><div class="tb-badge" id="map-diff-badge">Knight</div><button class="tb-btn" onclick="goInstr()">Help</button><button class="tb-btn" onclick="goTitle()">Menu</button></div>
+  <div class="map-body">
+    <div class="map-canvas"><svg width="100%" height="100%" viewBox="0 0 460 556" id="map-svg"></svg><div id="map-tip"><div id="tip-t"></div><div id="tip-d"></div></div></div>
+    <div class="map-panel">
+      <div class="ms-lbl">Legend</div>
+      <div class="leg-row"><div class="leg-d" style="background:#2a7a2a;"></div>Available</div>
+      <div class="leg-row"><div class="leg-d" style="background:var(--gold);"></div>Selected</div>
+      <div class="leg-row"><div class="leg-d" style="background:#333;"></div>Locked</div>
+      <div class="leg-row"><div class="leg-d" style="background:#3a2a8a;"></div>Complete</div>
+      <div class="leg-row"><div class="leg-d" style="background:#8a1a1a;"></div>Boss Battle</div>
+      <div style="border-top:1px solid var(--border);margin:5px 0;"></div>
+      <div class="ms-lbl">Party</div>
+      <div id="party-list"></div>
+      <div style="flex:1;"></div>
+      <div id="node-info" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BATTLE -->
+<div id="battle" class="screen">
+  <div class="topbar"><div class="tb-title" id="b-title">Battle</div><div class="tb-badge" id="b-round">Round 1</div><div class="phase-tag hero" id="b-phase">Hero Phase</div><div class="tb-badge" id="b-gold-disp">Gold: 0</div><button class="tb-btn" onclick="goMap()">Map</button><button class="tb-btn" onclick="goInstr()">Help</button></div>
+  <div class="boss-hpbar-wrap" id="boss-bar-wrap">
+    <div class="boss-hpbar-name"><span id="boss-bar-name">Boss</span><span id="boss-bar-val">???</span></div>
+    <div class="boss-hpbar-track"><div class="boss-hpbar-fill" id="boss-bar-fill" style="width:100%"></div></div>
+  </div>
+  <div class="b-main">
+    <div class="field-wrap" id="field-wrap"><canvas id="bc"></canvas></div>
+    <div class="bside">
+      <div class="portraits" id="portraits"></div>
+      <div class="hinfo"><div class="hname" id="hi-name">Select a hero</div><div class="hcls" id="hi-cls">Choose a portrait above</div>
+        <div class="brow"><div class="blbl">HP</div><div class="btrk"><div class="bfill hp" id="f-hp" style="width:0%"></div></div><div class="bval" id="v-hp">—</div></div>
+        <div class="brow"><div class="blbl">MP</div><div class="btrk"><div class="bfill mp" id="f-mp" style="width:0%"></div></div><div class="bval" id="v-mp">—</div></div>
+        <div class="brow"><div class="blbl">AP</div><div class="btrk"><div class="bfill ap" id="f-ap" style="width:0%"></div></div><div class="bval" id="v-ap">—</div></div>
+      </div>
+      <div class="actpanel"><div class="agrid">
+        <button class="abtn" id="a-mv" onclick="setMode('move')" disabled>Move<span class="acost">1 AP</span></button>
+        <button class="abtn" id="a-at" onclick="setMode('attack')" disabled>Attack<span class="acost">2 AP</span></button>
+        <button class="abtn ab" id="a-ab" onclick="doAbility()" disabled><span id="ab-n">Ability</span><span class="acost" id="ab-c">—</span></button>
+        <button class="abtn" id="a-wt" onclick="doWait()" disabled>Wait<span class="acost">Free</span></button>
+      </div></div>
+      <div class="logbox" id="logbox"></div>
+      <div class="sfoot"><button class="etbtn" onclick="endTurn()">End Turn</button></div>
+    </div>
+  </div>
+  <div class="leg-bar">
+    <div class="leg-i"><div class="leg-s" style="background:#2d4a1a;"></div>Plains</div>
+    <div class="leg-i"><div class="leg-s" style="background:#1a3010;"></div>Forest</div>
+    <div class="leg-i"><div class="leg-s" style="background:#3a3020;"></div>Mountain</div>
+    <div class="leg-i"><div class="leg-s" style="background:#2a2018;"></div>Ruins</div>
+    <div class="leg-i"><div class="leg-s" style="background:#0a1828;"></div>Water</div>
+    <div class="leg-i"><div class="leg-s" style="background:#1a2e6a;border-color:#4a7aff;"></div>Hero</div>
+    <div class="leg-i"><div class="leg-s" style="background:#5a0a0a;border-color:#cc3030;"></div>Enemy</div>
+    <div class="leg-i"><div class="leg-s" style="background:#4a0000;border-color:#ff2020;"></div>Boss</div>
+    <div class="leg-i"><div class="leg-s" style="background:rgba(70,160,70,.25);border-color:#4aaa4a;"></div>Move</div>
+    <div class="leg-i"><div class="leg-s" style="background:rgba(160,40,40,.25);border-color:#aa3a3a;"></div>Attack</div>
+  </div>
+  <!-- Boss Intro -->
+  <div class="boss-intro" id="boss-intro">
+    <canvas id="boss-art-canvas" width="120" height="120"></canvas>
+    <div class="boss-name-big" id="bi-name"></div>
+    <div class="boss-title-small" id="bi-title"></div>
+    <div class="boss-intro-quote" id="bi-quote"></div>
+    <button class="boss-intro-btn" onclick="dismissBossIntro()">Face the Darkness</button>
+  </div>
+  <!-- Victory/Defeat Overlay -->
+  <div class="ovlay" id="ov">
+    <div class="ocard" id="ocard">
+      <div class="oico" id="oi"></div>
+      <div class="otitle" id="ot"></div>
+      <div class="obody" id="ob"></div>
+      <div class="ogold" id="ogold"></div>
+      <button class="oact" id="oa"></button>
+      <button class="oact sec" id="oa2" style="display:none;"></button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ============================================================ DIFFICULTY */
+const DIFF_SETTINGS={
+  squire:  {label:'Squire',dmgMult:.7, bossHpMult:.75, enrageAt:.5,  desc:'Enemies deal 70% damage. Bosses have 75% HP.'},
+  knight:  {label:'Knight',dmgMult:1,  bossHpMult:1,   enrageAt:.5,  desc:'Standard challenge. Recommended for first-time players.'},
+  highlord:{label:'Highlord',dmgMult:1.3,bossHpMult:1.2,enrageAt:.5, desc:'Enemies deal 130% damage. Bosses gain +20% HP.'},
+  dragonlord:{label:'Dragonlord',dmgMult:1.6,bossHpMult:1.4,enrageAt:.75,desc:'Enemies deal 160% damage. Bosses enrage early at 75% HP.'},
+};
+let currentDiff='knight';
+function onDiffChange(){
+  currentDiff=document.getElementById('diff-sel').value;
+  document.getElementById('diff-desc').textContent=DIFF_SETTINGS[currentDiff].desc;
+}
+
+/* ============================================================ CUTSCENE */
+const SLIDES=[
+  {loc:'Istar — 300 Years Before the War',quote:'"The Kingpriest cried out to the gods, demanding godhood itself. He would purge Krynn of every impure thought. The gods looked down in horror. This was not righteousness. This was madness."',speaker:'— Canticle of the Dragon',scene:'cataclysm'},
+  {loc:'The Cataclysm — The Gods Answer',quote:'"A mountain of fire fell from the sky and struck Istar. The sea swallowed it whole. In one moment, the world was broken. The true gods vanished, and Krynn was left to find its own way in the darkness."',speaker:'— Chronicles of Krynn, Book I',scene:'mountain'},
+  {loc:'Solace — Year 351 AC',quote:'"The companions returned to Solace after five years. Each had sought proof the true gods existed. None had found it. Then a blue crystal staff began to glow — and everything changed."',speaker:'— Dragons of Autumn Twilight',scene:'tavern'},
+  {loc:'The Inn of the Last Home',quote:'"Goldmoon touched the wounded man and he was healed. The crowd fell silent. Tanis understood: the true gods had returned. And the Dragonarmies were already marching."',speaker:'— Tanis Half-Elven',scene:'healing'},
+  {loc:'The Dragonarmies March',quote:'"Takhisis had prepared for a century. Her armies swept across Ansalon like a black tide. Draconians led the advance. Only the legendary dragonlances could stop them."',speaker:'— Chronicles of Krynn, Book II',scene:'army'},
+  {loc:'Solace Burns',quote:'"The vallenwood trees burned. The companions fled into the dark. They had not sought this war. But the war had found them — and the fate of Ansalon rested in their hands."',speaker:'— Dragons of Autumn Twilight',scene:'fire'},
+];
+let csIdx=0;
+function mb32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function drawCs(scene){
+  const cv=document.getElementById('cs-canvas'),ctx=cv.getContext('2d'),rng=mb32(99);
+  cv.width=680;cv.height=286;ctx.clearRect(0,0,680,286);
+  if(scene==='cataclysm'){ctx.fillStyle='#0a0804';ctx.fillRect(0,0,680,286);const g=ctx.createRadialGradient(340,286,10,340,286,320);g.addColorStop(0,'#5a2a0a');g.addColorStop(.5,'#3a1a05');g.addColorStop(1,'#050302');ctx.fillStyle=g;ctx.fillRect(0,0,680,286);for(let i=0;i<24;i++){const x=20+i*28,h=40+rng()*120;ctx.fillStyle=`rgba(${200+Math.floor(rng()*55)},${60+Math.floor(rng()*60)},${Math.floor(rng()*20)},${.15+rng()*.35})`;ctx.fillRect(x,80-h/2,3+rng()*4,h);}ctx.fillStyle='rgba(200,80,10,.12)';ctx.beginPath();ctx.ellipse(340,286,320,200,0,0,Math.PI);ctx.fill();}
+  else if(scene==='mountain'){ctx.fillStyle='#060810';ctx.fillRect(0,0,680,286);const g=ctx.createLinearGradient(0,0,0,286);g.addColorStop(0,'#0a0c1c');g.addColorStop(1,'#050608');ctx.fillStyle=g;ctx.fillRect(0,0,680,286);ctx.fillStyle='rgba(60,50,15,.5)';ctx.beginPath();ctx.moveTo(180,0);ctx.lineTo(500,0);ctx.lineTo(600,250);ctx.lineTo(80,250);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(200,140,30,.18)';ctx.beginPath();ctx.arc(340,50,90,0,Math.PI*2);ctx.fill();for(let i=0;i<8;i++){ctx.strokeStyle=`rgba(200,120,30,${.05+i*.015})`;ctx.lineWidth=.5;ctx.beginPath();ctx.arc(340,50,90+i*28,0,Math.PI*2);ctx.stroke();}}
+  else if(scene==='tavern'){ctx.fillStyle='#100c06';ctx.fillRect(0,0,680,286);const g=ctx.createRadialGradient(340,180,10,340,180,280);g.addColorStop(0,'#2a1e0c');g.addColorStop(.6,'#160e06');g.addColorStop(1,'#080502');ctx.fillStyle=g;ctx.fillRect(0,0,680,286);ctx.fillStyle='rgba(200,160,50,.1)';ctx.beginPath();ctx.arc(340,160,70,0,Math.PI*2);ctx.fill();const hc=['#1a2a6a','#3a0808','#1a1a1a','#2a1a08','#0a2a1a'];[110,200,290,380,470].forEach((x,i)=>{ctx.fillStyle=hc[i];ctx.fillRect(x-14,95,28,95);ctx.strokeStyle='rgba(180,140,50,.25)';ctx.lineWidth=.5;ctx.strokeRect(x-14,95,28,95);ctx.fillStyle='rgba(200,160,50,.35)';ctx.beginPath();ctx.arc(x,92,13,0,Math.PI*2);ctx.fill();});ctx.fillStyle='rgba(100,180,255,.65)';ctx.beginPath();ctx.arc(380,90,15,0,Math.PI*2);ctx.fill();}
+  else if(scene==='healing'){ctx.fillStyle='#080c0a';ctx.fillRect(0,0,680,286);const g=ctx.createRadialGradient(340,145,8,340,145,260);g.addColorStop(0,'#1a3a28');g.addColorStop(.45,'#0c1e14');g.addColorStop(1,'#040a06');ctx.fillStyle=g;ctx.fillRect(0,0,680,286);for(let r=18;r<220;r+=22){ctx.strokeStyle=`rgba(80,200,140,${.1-r*.0003})`;ctx.lineWidth=.4;ctx.beginPath();ctx.arc(340,145,r,0,Math.PI*2);ctx.stroke();}ctx.fillStyle='rgba(180,255,200,.55)';ctx.beginPath();ctx.arc(340,145,13,0,Math.PI*2);ctx.fill();}
+  else if(scene==='army'){ctx.fillStyle='#060810';ctx.fillRect(0,0,680,286);const g=ctx.createLinearGradient(0,0,0,286);g.addColorStop(0,'#0a0c1c');g.addColorStop(.7,'#08090e');g.addColorStop(1,'#060608');ctx.fillStyle=g;ctx.fillRect(0,0,680,286);ctx.fillStyle='rgba(25,18,55,.5)';ctx.beginPath();ctx.ellipse(340,80,310,110,0,0,Math.PI*2);ctx.fill();for(let i=0;i<42;i++){const x=8+i*16,y=158+Math.sin(i*.55)*10;ctx.fillStyle='rgba(70,55,90,.75)';ctx.fillRect(x-5,y,10,65);ctx.fillStyle='rgba(100,35,35,.65)';ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x-5,y);ctx.lineTo(x+5,y);ctx.closePath();ctx.fill();}}
+  else if(scene==='fire'){ctx.fillStyle='#0c0804';ctx.fillRect(0,0,680,286);for(let i=0;i<14;i++){const x=30+i*46,h=50+rng()*160;const fg=ctx.createLinearGradient(x,286-h,x,286);fg.addColorStop(0,'rgba(220,90,8,0)');fg.addColorStop(.4,'rgba(200,70,8,.28)');fg.addColorStop(1,'rgba(180,50,8,.5)');ctx.fillStyle=fg;ctx.fillRect(x-20-rng()*10,286-h,40+rng()*20,h);}for(let i=0;i<7;i++){ctx.fillStyle='rgba(70,50,25,.6)';ctx.beginPath();ctx.ellipse(rng()*680,180+rng()*100,30+rng()*90,18+rng()*40,0,0,Math.PI*2);ctx.fill();}}
+}
+function renderDots(){document.getElementById('cs-dots').innerHTML=SLIDES.map((_,i)=>`<div class="cs-dot ${i===csIdx?'on':''}"></div>`).join('');}
+function renderSlide(){const s=SLIDES[csIdx];document.getElementById('cs-loc').textContent=s.loc;document.getElementById('cs-quote').textContent=s.quote;document.getElementById('cs-speaker').textContent=s.speaker;document.getElementById('cs-next').textContent=csIdx<SLIDES.length-1?'Continue ›':'Begin the War';drawCs(s.scene);renderDots();}
+function nextSlide(){if(csIdx<SLIDES.length-1){csIdx++;renderSlide();}else goTitle();}
+function skipCs(){goTitle();}
+
+/* ============================================================ SCREENS */
+function hideAll(){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));}
+function goTitle(){hideAll();document.getElementById('title').classList.add('active');}
+function goInstr(){hideAll();document.getElementById('instr').classList.add('active');}
+function goUpgrade(){hideAll();document.getElementById('upgrade').classList.add('active');renderUpgrade();}
+function goMap(){hideAll();document.getElementById('map-scr').classList.add('active');renderMap();renderParty();document.getElementById('map-badge').textContent=G.wins+' / 10';document.getElementById('map-diff-badge').textContent=DIFF_SETTINGS[currentDiff].label;}
+function goBattle(){hideAll();document.getElementById('battle').classList.add('active');setTimeout(resizeCanvas,30);}
+
+/* ============================================================ GAME DATA */
+const BASE_HEROES=[
+  {id:'tanis',n:'Tanis Half-Elven',cls:'Ranger / Leader',abbr:'TAN',hp:42,mhp:42,mp:12,mmp:12,ap:4,map:4,mv:3,atk:9,ab:'Twin Shot',abc:3,abt:'mp'},
+  {id:'raist',n:'Raistlin Majere',cls:'Black Robe Mage',abbr:'RAI',hp:22,mhp:22,mp:30,mmp:30,ap:3,map:3,mv:2,atk:4,ab:'Fireball',abc:6,abt:'mp'},
+  {id:'cara',n:'Caramon Majere',cls:'Fighter',abbr:'CAR',hp:58,mhp:58,mp:0,mmp:1,ap:4,map:4,mv:3,atk:13,ab:'Shield Bash',abc:2,abt:'ap'},
+  {id:'tas',n:'Tasslehoff Burrfoot',cls:'Kender Rogue',abbr:'TAS',hp:28,mhp:28,mp:8,mmp:8,ap:5,map:5,mv:4,atk:6,ab:'Backstab',abc:1,abt:'ap'},
+  {id:'gold',n:'Goldmoon',cls:'Cleric of Mishakal',abbr:'GLM',hp:30,mhp:30,mp:26,mmp:26,ap:3,map:3,mv:3,atk:5,ab:'Heal',abc:5,abt:'mp'},
+];
+const UPG_DEF={
+  tanis:[{id:'t1',name:'Elven Sight',desc:'+1 Move',cost:30,fn:h=>{h.mv=Math.min(h.mv+1,5);}},{id:'t2',name:'Longbow Mastery',desc:'+3 Attack',cost:50,fn:h=>{h.atk+=3;}},{id:'t3',name:'Leader\'s Resolve',desc:'+10 Max HP',cost:40,fn:h=>{h.mhp+=10;h.hp+=10;}},{id:'t4',name:'Quiver of Fate',desc:'-1 MP on ability',cost:60,fn:h=>{h.abc=Math.max(1,h.abc-1);}}],
+  raist:[{id:'r1',name:'Hourglass Eyes',desc:'+5 Max MP',cost:30,fn:h=>{h.mmp+=5;h.mp+=5;}},{id:'r2',name:'Blood Sea Fire',desc:'+4 spell damage',cost:50,fn:h=>{h.atk+=4;}},{id:'r3',name:'Black Robes',desc:'+4 Max MP',cost:45,fn:h=>{h.mmp+=4;h.mp+=4;}},{id:'r4',name:'Time Stop',desc:'-1 MP on ability',cost:70,fn:h=>{h.abc=Math.max(2,h.abc-1);}}],
+  cara:[{id:'c1',name:'Steel Shield',desc:'+14 Max HP',cost:30,fn:h=>{h.mhp+=14;h.hp+=14;}},{id:'c2',name:'Two-Handed Might',desc:'+4 Attack',cost:45,fn:h=>{h.atk+=4;}},{id:'c3',name:'Warlord\'s Blood',desc:'+1 Move',cost:40,fn:h=>{h.mv=Math.min(h.mv+1,5);}},{id:'c4',name:'Taunt',desc:'+16 Max HP',cost:60,fn:h=>{h.mhp+=16;h.hp+=16;}}],
+  tas:[{id:'k1',name:'Kender Luck',desc:'+1 Move',cost:25,fn:h=>{h.mv=Math.min(h.mv+1,6);}},{id:'k2',name:'Poison Blade',desc:'+5 Attack',cost:45,fn:h=>{h.atk+=5;}},{id:'k3',name:'Shadow Step',desc:'+1 AP',cost:60,fn:h=>{h.map+=1;h.ap=h.map;}},{id:'k4',name:'Hoopak Strike',desc:'+4 Attack',cost:50,fn:h=>{h.atk+=4;}}],
+  gold:[{id:'g1',name:'Mishakal\'s Grace',desc:'+8 Max MP',cost:30,fn:h=>{h.mmp+=8;h.mp+=8;}},{id:'g2',name:'Sacred Flame',desc:'+4 Attack',cost:40,fn:h=>{h.atk+=4;}},{id:'g3',name:'Divine Shield',desc:'+8 Max HP',cost:35,fn:h=>{h.mhp+=8;h.hp+=8;}},{id:'g4',name:'Greater Heal',desc:'-2 MP on ability',cost:60,fn:h=>{h.abc=Math.max(1,h.abc-2);}}],
+};
+
+const T=c=>({'p':'plains','f':'forest','m':'mountain','r':'ruins','w':'water'}[c]||'plains');
+
+/* Boss definitions */
+const BOSSES={
+  khisanth:{name:'Khisanth',title:'Keeper of the Disks',quote:'"She rose from the depths of Xak Tsaroth — a black dragon ancient as shadow, her acid breath capable of dissolving steel."',artColor:'#1a0a2a'},
+  verminaard:{name:'Verminaard',title:'Dragon Highlord of the Red',quote:'"Verminaard wielded the mace Nightbringer, a weapon of dark blessing. No warrior had ever stood before him and survived."',artColor:'#2a0808'},
+  gilthanas:{name:'Highlord Ariakas',title:'Emperor of the Dragonarmies',quote:'"Ariakas commanded all five Dragonarmy forces. He answered only to Takhisis herself — and even that chain was one he intended to break."',artColor:'#1a0808'},
+  khisyl:{name:'Feal-Thas',title:'White Dragon Highlord',quote:'"The elf who had embraced darkness brooded in his ice fortress, attended by his white dragon Sleet. Cold as the glacier itself."',artColor:'#0a0e1a'},
+  takhisis:{name:'Takhisis',title:'Queen of Darkness — The Final Battle',quote:'"The Dark Queen herself reached through the portal. Five heads. Five destinies. The War of the Lance ends here — or Ansalon falls forever."',artColor:'#1a0a08'},
+};
+
+const SCENARIOS=[
+  {id:'solace',name:'Defense of Solace',desc:'"Solace burns." Hold the vallenwood village.',reward:40,isBoss:false,cols:9,rows:7,unlocks:['xak','haven'],
+   terrain:'ppffrrpppffrpprrppppppwwppppwwpppfffrppppprrppppffffpppppp'.split('').map(T),
+   hpos:[{r:2,c:0},{r:4,c:0},{r:1,c:1},{r:3,c:1},{r:5,c:0}],
+   enemies:[{n:'Baaz Draconian',abbr:'BAZ',hp:24,mhp:24,atk:7,mv:3,r:1,c:7,isBoss:false},{n:'Kapak Draconian',abbr:'KAP',hp:20,mhp:20,atk:9,mv:4,r:3,c:8,isBoss:false},{n:'Dragon Soldier',abbr:'SOL',hp:28,mhp:28,atk:8,mv:2,r:5,c:7,isBoss:false},{n:'Scout',abbr:'SCT',hp:16,mhp:16,atk:6,mv:4,r:0,c:8,isBoss:false}]},
+  {id:'xak',name:'Ruins of Xak Tsaroth',desc:'"The black dragon stirs in the deep ruins." Recover the Disks of Mishakal.',reward:70,isBoss:true,bossKey:'khisanth',cols:9,rows:6,unlocks:['pax'],
+   terrain:'rrrwwrrrrrrwwrrrrrrrrrrrrrrpprrrfrrrrppprrrrrrrrrrprrrp'.split('').map(T),
+   hpos:[{r:0,c:0},{r:2,c:0},{r:4,c:0},{r:1,c:0},{r:3,c:1}],
+   enemies:[{n:'Khisanth',abbr:'KHI',hp:80,mhp:80,atk:16,mv:3,r:2,c:7,isBoss:true},{n:'Draconian Guard',abbr:'GRD',hp:20,mhp:20,atk:7,mv:3,r:4,c:8,isBoss:false},{n:'Shadow Priest',abbr:'PRI',hp:16,mhp:16,atk:6,mv:2,r:0,c:8,isBoss:false}]},
+  {id:'haven',name:'Gateway of Haven',desc:'"The enslaved cry out." Shatter the Dragonlord\'s hold.',reward:55,isBoss:false,cols:8,rows:6,unlocks:['pax'],
+   terrain:'pppprrpppprrrrpppprrppppppppppppffppppppffpppppppp'.split('').map(T),
+   hpos:[{r:0,c:0},{r:2,c:0},{r:4,c:0},{r:1,c:1},{r:3,c:0}],
+   enemies:[{n:'Highlord Captain',abbr:'CAP',hp:36,mhp:36,atk:11,mv:2,r:2,c:6,isBoss:false},{n:'Dragon Soldier',abbr:'SO1',hp:26,mhp:26,atk:8,mv:3,r:0,c:7,isBoss:false},{n:'Dragon Soldier',abbr:'SO2',hp:26,mhp:26,atk:8,mv:3,r:4,c:7,isBoss:false}]},
+  {id:'pax',name:'Pax Tharkas',desc:'"Verminaard commands. Breach the mountain fortress."',reward:90,isBoss:true,bossKey:'verminaard',cols:9,rows:7,unlocks:['sla','qualinost'],
+   terrain:'mmmmrrrrmmrrrrrrmmmrrrrrrmmmrpprrrmmppppprrmmpprrrmmmmpprrmmmmmrrrmm'.split('').map(T),
+   hpos:[{r:3,c:0},{r:5,c:0},{r:1,c:0},{r:6,c:0},{r:2,c:1}],
+   enemies:[{n:'Verminaard',abbr:'VRM',hp:70,mhp:70,atk:15,mv:2,r:3,c:7,isBoss:true},{n:'Red Dragon',abbr:'RDG',hp:48,mhp:48,atk:17,mv:3,r:1,c:8,isBoss:false},{n:'Elite Guard',abbr:'EL1',hp:32,mhp:32,atk:10,mv:2,r:5,c:6,isBoss:false},{n:'Elite Guard',abbr:'EL2',hp:32,mhp:32,atk:10,mv:2,r:2,c:6,isBoss:false}]},
+  {id:'sla',name:'The Sla-Mori',desc:'"Ancient tunnels beneath Ice Mountain."',reward:65,isBoss:false,cols:10,rows:6,unlocks:['icewall'],
+   terrain:'rrrrrrrrrrrmmrrrrrrmrrrmmrrrrrrrrrrrrmrrrrrrrrrrrrmmrrrrrrrrrrrrrrrrrm'.split('').map(T),
+   hpos:[{r:1,c:0},{r:3,c:0},{r:5,c:0},{r:2,c:0},{r:4,c:1}],
+   enemies:[{n:'Draconian Mage',abbr:'MAG',hp:22,mhp:22,atk:10,mv:2,r:1,c:8,isBoss:false},{n:'Dark Warrior',abbr:'DRK',hp:35,mhp:35,atk:11,mv:3,r:3,c:9,isBoss:false},{n:'Dark Warrior',abbr:'DK2',hp:35,mhp:35,atk:11,mv:3,r:5,c:8,isBoss:false},{n:'Shadow Archer',abbr:'ARC',hp:28,mhp:28,atk:9,mv:3,r:0,c:9,isBoss:false}]},
+  {id:'qualinost',name:'Fall of Qualinost',desc:'"The elven homeland falls." Defend the Speaker of the Suns.',reward:75,isBoss:false,cols:9,rows:7,unlocks:['icewall'],
+   terrain:'ffpppfffpppfppfpppfpfppppppfpffppppppfpfpppppfffpppfffpppppfff'.split('').map(T),
+   hpos:[{r:3,c:0},{r:5,c:0},{r:1,c:0},{r:6,c:1},{r:2,c:1}],
+   enemies:[{n:'Elf-Hunter',abbr:'ELH',hp:30,mhp:30,atk:10,mv:4,r:1,c:7,isBoss:false},{n:'Elf-Hunter',abbr:'EH2',hp:30,mhp:30,atk:10,mv:4,r:4,c:8,isBoss:false},{n:'Dragon Officer',abbr:'OFC',hp:42,mhp:42,atk:12,mv:2,r:6,c:7,isBoss:false},{n:'Sivak Draconian',abbr:'SIV',hp:38,mhp:38,atk:13,mv:3,r:2,c:8,isBoss:false}]},
+  {id:'icewall',name:'The Icewall Glacier',desc:'"Face the White Dragon Highlord in the frozen wastes."',reward:90,isBoss:true,bossKey:'khisyl',cols:10,rows:7,unlocks:['neraka'],
+   terrain:'mmmmmmmmmmmmmmmmmrmmmmmmmmrmrmmmmmmmmmmmrmmmmrmmmmmmmmmmmmrmmmmmmmmmmm'.split('').map(T),
+   hpos:[{r:3,c:0},{r:5,c:0},{r:1,c:0},{r:6,c:0},{r:2,c:1}],
+   enemies:[{n:'Feal-Thas',abbr:'FTH',hp:65,mhp:65,atk:14,mv:2,r:3,c:8,isBoss:true},{n:'White Dragon',abbr:'WDG',hp:55,mhp:55,atk:18,mv:3,r:1,c:9,isBoss:false},{n:'Ice Draconian',abbr:'ICE',hp:35,mhp:35,atk:11,mv:2,r:5,c:8,isBoss:false},{n:'Frostguard',abbr:'FRG',hp:40,mhp:40,atk:13,mv:2,r:6,c:9,isBoss:false}]},
+  {id:'neraka',name:'Temple of Takhisis',desc:'"The Dark Queen\'s temple rises." Fight past her high priests.',reward:95,isBoss:false,cols:10,rows:8,unlocks:['finale'],
+   terrain:'rrrrrrrrrrrrrmmrrrrrrrrmrrrrrrrrrrrrrrrmmrrrrrrrrrrrrrrrrrrrrrrrmmrrrrrrrrrrrrrrrrrr'.split('').map(T),
+   hpos:[{r:4,c:0},{r:6,c:0},{r:2,c:0},{r:7,c:0},{r:3,c:1}],
+   enemies:[{n:'High Priest',abbr:'PRS',hp:35,mhp:35,atk:11,mv:2,r:2,c:8,isBoss:false},{n:'High Priest',abbr:'PR2',hp:35,mhp:35,atk:11,mv:2,r:5,c:8,isBoss:false},{n:'Death Knight',abbr:'DKN',hp:60,mhp:60,atk:16,mv:2,r:3,c:9,isBoss:false},{n:'Death Knight',abbr:'DK2',hp:60,mhp:60,atk:16,mv:2,r:7,c:9,isBoss:false}]},
+  {id:'whitestone',name:'Whitestone Council',desc:'"Elves, dwarves, humans united." Hold against the final assault.',reward:100,isBoss:true,bossKey:'gilthanas',cols:10,rows:8,unlocks:['finale'],
+   terrain:'pppprrrrpppprrrrpppprrrrpppppppppppppppppprrrrpppppprrrrpppppprrpppppppppppppppppppppp'.split('').map(T),
+   hpos:[{r:0,c:0},{r:2,c:0},{r:4,c:0},{r:6,c:0},{r:1,c:1}],
+   enemies:[{n:'Ariakas',abbr:'ARK',hp:75,mhp:75,atk:16,mv:2,r:3,c:8,isBoss:true},{n:'Blue Dragon',abbr:'BDG',hp:65,mhp:65,atk:20,mv:4,r:1,c:9,isBoss:false},{n:'Elite Draconian',abbr:'EDR',hp:40,mhp:40,atk:13,mv:3,r:5,c:8,isBoss:false},{n:'Dark Cleric',abbr:'CLR',hp:32,mhp:32,atk:10,mv:2,r:7,c:9,isBoss:false}]},
+  {id:'finale',name:'The Dragon Throne',desc:'"Takhisis herself." Wield the dragonlances. End the war.',reward:200,isBoss:true,bossKey:'takhisis',cols:10,rows:8,unlocks:[],
+   terrain:'rrrrrrrrrrrmmrrrrrmrrrrrrrrmrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrmrrrrrrrrmrrrrrrrrrr'.split('').map(T),
+   hpos:[{r:3,c:0},{r:5,c:0},{r:1,c:0},{r:7,c:0},{r:4,c:1}],
+   enemies:[{n:'Takhisis',abbr:'TAK',hp:110,mhp:110,atk:25,mv:3,r:4,c:9,isBoss:true},{n:'Dragon Highlord',abbr:'HLD',hp:60,mhp:60,atk:14,mv:2,r:2,c:8,isBoss:false},{n:'Blue Dragon',abbr:'BDG',hp:70,mhp:70,atk:20,mv:4,r:6,c:9,isBoss:false},{n:'Red Dragon',abbr:'RDG',hp:70,mhp:70,atk:20,mv:4,r:0,c:9,isBoss:false}]},
+];
+
+const MAP_NODES=[
+  {id:'solace',label:'Solace',x:200,y:62,type:'start',boss:false},
+  {id:'xak',label:'Xak Tsaroth',x:95,y:168,type:'mid',boss:true},
+  {id:'haven',label:'Haven',x:315,y:168,type:'mid',boss:false},
+  {id:'pax',label:'Pax Tharkas',x:200,y:276,type:'hard',boss:true},
+  {id:'sla',label:'Sla-Mori',x:95,y:354,type:'mid',boss:false},
+  {id:'qualinost',label:'Qualinost',x:315,y:354,type:'mid',boss:false},
+  {id:'icewall',label:'Icewall',x:200,y:428,type:'hard',boss:true},
+  {id:'neraka',label:'Neraka',x:95,y:494,type:'hard',boss:false},
+  {id:'whitestone',label:'Whitestone',x:315,y:494,type:'hard',boss:true},
+  {id:'finale',label:'Dragon Throne',x:200,y:534,type:'final',boss:true},
+];
+const MAP_EDGES=[['solace','xak'],['solace','haven'],['xak','pax'],['haven','pax'],['pax','sla'],['pax','qualinost'],['sla','icewall'],['qualinost','icewall'],['icewall','neraka'],['icewall','whitestone'],['neraka','finale'],['whitestone','finale']];
+
+let G;
+function resetGame(){G={heroes:BASE_HEROES.map(h=>({...h})),unlocked:['solace'],completed:[],wins:0,gold:0,upgrades:{tanis:[],raist:[],cara:[],tas:[],gold:[]},activeSc:null,enemies:[],sel:null,mode:null,round:1,phase:'hero',busy:false,logs:[],selNode:null};}
+resetGame();
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const dist=(a,b)=>Math.abs(a.r-b.r)+Math.abs(a.c-b.c);
+const heroAt=(r,c)=>G.heroes.find(h=>h.r===r&&h.c===c&&h.hp>0);
+const anyAt=(r,c)=>heroAt(r,c)||G.enemies.find(e=>e.r===r&&e.c===c&&e.hp>0);
+function log(m,cls=''){G.logs.unshift({m,cls});if(G.logs.length>60)G.logs.pop();const el=document.getElementById('logbox');if(el)el.innerHTML=G.logs.map(l=>`<div class="ll ${l.cls}">${l.m}</div>`).join('');}
+
+/* ============================================================ BOSS SYSTEM */
+function applyDiffToBoss(e){
+  const d=DIFF_SETTINGS[currentDiff];
+  const base=Math.round(e.mhp*d.bossHpMult);
+  e.hp=base;e.mhp=base;
+  e.baseAtk=e.atk;
+  e.enraged=false;
+}
+function applyDiffToEnemy(e){
+  if(!e.isBoss){e.baseAtk=e.atk;}
+}
+function updateBossBar(){
+  const sc=SCENARIOS.find(x=>x.id===G.activeSc);
+  if(!sc||!sc.isBoss){document.getElementById('boss-bar-wrap').classList.remove('show');return;}
+  const boss=G.enemies.find(e=>e.isBoss&&e.hp>0);
+  if(!boss){document.getElementById('boss-bar-wrap').classList.remove('show');return;}
+  document.getElementById('boss-bar-wrap').classList.add('show');
+  document.getElementById('boss-bar-name').textContent=boss.n;
+  document.getElementById('boss-bar-val').textContent=boss.hp+'/'+boss.mhp+' HP'+(boss.enraged?' 🔥 ENRAGED':'');
+  document.getElementById('boss-bar-fill').style.width=Math.max(0,boss.hp/boss.mhp*100)+'%';
+  document.getElementById('boss-bar-fill').style.background=boss.enraged?'linear-gradient(90deg,#cc0000,#ff4444)':'linear-gradient(90deg,#8a0808,#cc2020)';
+}
+function checkBossEnrage(boss){
+  const d=DIFF_SETTINGS[currentDiff];
+  if(!boss.enraged&&boss.hp/boss.mhp<=d.enrageAt){
+    boss.enraged=true;boss.atk=Math.round((boss.baseAtk||boss.atk)*1.5);boss.mv=Math.min((boss.mv||2)+1,5);
+    log(`⚠ ${boss.n} ENRAGES! Attack and movement increased!`,'boss');
+    updateBossBar();
+  }
+}
+function drawBossArt(bossKey){
+  const cv=document.getElementById('boss-art-canvas'),ctx=cv.getContext('2d');
+  cv.width=120;cv.height=120;ctx.clearRect(0,0,120,120);
+  const b=BOSSES[bossKey];const col=b?b.artColor:'#1a0808';
+  const g=ctx.createRadialGradient(60,60,5,60,60,60);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,120,120);
+  ctx.strokeStyle='rgba(200,30,30,.6)';ctx.lineWidth=1;for(let r=15;r<60;r+=10){ctx.beginPath();ctx.arc(60,60,r,0,Math.PI*2);ctx.stroke();}
+  ctx.fillStyle='rgba(220,40,40,.8)';ctx.beginPath();ctx.moveTo(60,20);ctx.lineTo(40,70);ctx.lineTo(60,60);ctx.lineTo(80,70);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,120,60,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(30,40);ctx.lineTo(55,60);ctx.stroke();ctx.beginPath();ctx.moveTo(90,40);ctx.lineTo(65,60);ctx.stroke();
+  ctx.fillStyle='rgba(255,80,50,.9)';ctx.beginPath();ctx.arc(50,48,4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(70,48,4,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(200,40,40,.4)';ctx.lineWidth=1;for(let i=0;i<12;i++){const a=i/12*Math.PI*2,r1=55,r2=65;ctx.beginPath();ctx.moveTo(60+Math.cos(a)*r1,60+Math.sin(a)*r1);ctx.lineTo(60+Math.cos(a)*r2,60+Math.sin(a)*r2);ctx.stroke();}
+}
+function showBossIntro(bossKey){
+  const b=BOSSES[bossKey];if(!b)return;
+  document.getElementById('bi-name').textContent=b.name;
+  document.getElementById('bi-title').textContent=b.title;
+  document.getElementById('bi-quote').textContent=b.quote;
+  drawBossArt(bossKey);
+  document.getElementById('boss-intro').classList.add('show');
+}
+function dismissBossIntro(){document.getElementById('boss-intro').classList.remove('show');}
+
+/* ============================================================ UPGRADE */
+function renderUpgrade(){
+  document.getElementById('upg-badge').textContent='Gold: '+G.gold;document.getElementById('upg-gold').textContent=G.gold;
+  document.getElementById('ugrid').innerHTML=G.heroes.map(h=>{
+    const key=h.id==='gold'?'gold':h.id,defs=UPG_DEF[key]||[];
+    const bars=[{l:'HP',v:h.mhp,m:120,c:'hp'},{l:'MP',v:h.mmp,m:50,c:'mp'},{l:'ATK',v:h.atk,m:30,c:'atk'},{l:'MV',v:h.mv,m:6,c:'mv'}];
+    return `<div class="ucard"><div class="ucard-head"><div class="ubadge">${h.abbr}</div><div><div class="uname">${h.n.split(' ')[0]}</div><div class="ucls">${h.cls}</div></div></div>
+    ${bars.map(b=>`<div class="ustat"><div class="ustat-l">${b.l}</div><div class="ustat-t"><div class="ustat-f ${b.c}" style="width:${Math.min(100,b.v/b.m*100).toFixed(0)}%"></div></div><div class="ustat-v">${b.v}</div></div>`).join('')}
+    <div class="udiv"></div>
+    ${defs.map(u=>{const done=(G.upgrades[key]||[]).includes(u.id);return `<button class="ubtn" onclick="buyUpg('${key}','${u.id}')" ${done||G.gold<u.cost?'disabled':''}><span>${u.name}<span style="font-size:7px;color:var(--text3);margin-left:3px;">${u.desc}</span>${done?'<span style="color:#4a8a4a;margin-left:3px;">✓</span>':''}</span><span class="ucost">${done?'✓':u.cost+'g'}</span></button>`;}).join('')}
+    </div>`;
+  }).join('');
+}
+function buyUpg(key,id){const def=(UPG_DEF[key]||[]).find(u=>u.id===id);if(!def||G.gold<def.cost||(G.upgrades[key]||[]).includes(id))return;G.gold-=def.cost;if(!G.upgrades[key])G.upgrades[key]=[];G.upgrades[key].push(id);const h=G.heroes.find(h=>h.id===key||(key==='gold'&&h.id==='gold'));if(h)def.fn(h);renderUpgrade();}
+
+/* ============================================================ MAP */
+function renderMap(){
+  const svg=document.getElementById('map-svg');svg.innerHTML='';
+  const ns='http://www.w3.org/2000/svg';
+  const mk=(tag,a)=>{const e=document.createElementNS(ns,tag);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));return e;};
+  MAP_EDGES.forEach(([a,b])=>{const na=MAP_NODES.find(n=>n.id===a),nb=MAP_NODES.find(n=>n.id===b);svg.appendChild(mk('line',{x1:na.x,y1:na.y,x2:nb.x,y2:nb.y,stroke:'#3e3020','stroke-width':'1','stroke-dasharray':'4 3','stroke-linecap':'round'}));});
+  MAP_NODES.forEach(n=>{
+    const done=G.completed.includes(n.id),avail=G.unlocked.includes(n.id)&&!done,locked=!G.unlocked.includes(n.id)&&!done,sel=G.selNode===n.id;
+    const r=n.type==='final'?20:n.type==='hard'?17:14;
+    const fill=done?'#14143a':sel?(n.boss?'#2a0808':'#2a1c06'):avail?(n.boss?'#1e0606':'#0a1e0a'):'#100e08';
+    const stroke=done?'#2a2a7a':sel?(n.boss?'#cc2020':'#b8922a'):avail?(n.boss?'#8a1a1a':'#2a6a2a'):'#3a3020';
+    const g=document.createElementNS(ns,'g');
+    if(!locked&&!done){g.style.cursor='pointer';g.addEventListener('click',()=>selectNode(n.id));g.addEventListener('mouseenter',()=>tipShow(n));g.addEventListener('mouseleave',()=>{document.getElementById('map-tip').style.display='none';});}
+    g.appendChild(mk('circle',{cx:n.x,cy:n.y,r:r+4,fill:'transparent',stroke,['stroke-width']:'1',opacity:'.4'}));
+    g.appendChild(mk('circle',{cx:n.x,cy:n.y,r,fill,stroke,['stroke-width']:'1.5'}));
+    const sym=mk('text',{x:n.x,y:n.y+4,'text-anchor':'middle','font-size':'9','font-family':'Cinzel,serif','fill':done?'#6a6aaa':avail?(n.boss?'#ff6a6a':'#4a9a4a'):sel?(n.boss?'#ff8a8a':'#d4aa40'):'#3a3020'});
+    sym.textContent=done?'✓':n.type==='final'?'★':n.boss?'☠':'●';g.appendChild(sym);
+    const lbl=mk('text',{x:n.x,y:n.y+r+13,'text-anchor':'middle','font-size':'9','font-family':'Cinzel,serif','fill':done?'#6a6aaa':avail?(n.boss?'#c04040':'#3a7a3a'):locked?'#3a3020':sel?(n.boss?'#ff6a6a':'#c8a030'):'#3a3020'});
+    lbl.textContent=n.label;g.appendChild(lbl);
+    if(avail&&n.boss&&!done){const bt=mk('text',{x:n.x,y:n.y+r+23,'text-anchor':'middle','font-size':'7','font-family':'Cinzel,serif','fill':'#8a1a1a','letter-spacing':'1'});bt.textContent='BOSS';g.appendChild(bt);}
+    svg.appendChild(g);
+  });
+}
+function selectNode(id){
+  if(!G.unlocked.includes(id)||G.completed.includes(id))return;
+  G.selNode=id;const sc=SCENARIOS.find(s=>s.id===id);const node=MAP_NODES.find(n=>n.id===id);
+  const ni=document.getElementById('node-info');ni.style.display='block';
+  ni.innerHTML=`<div class="${sc.isBoss?'ncard boss-node':'ncard'}">
+    ${sc.isBoss?`<div class="nc-boss-tag">⚔ Boss Battle</div>`:''}
+    <div class="nc-name ${sc.isBoss?'boss':''}">${sc.name}</div>
+    <div class="nc-desc">${sc.desc}</div>
+    <button class="${sc.isBoss?'nc-btn boss-btn':'nc-btn'}" onclick="launchBattle()">${sc.isBoss?'⚔ Face the Boss':'Enter Battle'}</button>
+  </div>`;
+  renderMap();
+}
+function tipShow(n){const sc=SCENARIOS.find(s=>s.id===n.id),tip=document.getElementById('map-tip');document.getElementById('tip-t').textContent=n.label+(sc&&sc.isBoss?' — BOSS':'');document.getElementById('tip-d').textContent=sc?sc.desc:'';tip.style.display='block';tip.style.left=(n.x+28)+'px';tip.style.top=Math.max(4,n.y-14)+'px';}
+function renderParty(){document.getElementById('party-list').innerHTML=G.heroes.map(h=>`<div class="pi"><div class="pi-b">${h.abbr}</div><div><div class="pi-n">${h.n.split(' ')[0]}</div><div class="pi-c">${h.cls}</div></div></div>`).join('');}
+
+/* ============================================================ BATTLE */
+function launchBattle(){
+  const id=G.selNode;if(!id)return;
+  const sc=SCENARIOS.find(s=>s.id===id);if(!sc)return;
+  const d=DIFF_SETTINGS[currentDiff];
+  G.activeSc=id;
+  G.enemies=sc.enemies.map((e,i)=>{
+    const copy={...e,id:'e'+i,acted:false};
+    if(copy.isBoss){applyDiffToBoss(copy);}
+    else{copy.scaledAtk=Math.round(copy.atk*d.dmgMult);copy.baseAtk=copy.atk;}
+    return copy;
+  });
+  G.heroes.forEach((h,i)=>{const p=sc.hpos[i]||{r:i,c:0};h.r=p.r;h.c=p.c;h.ap=h.map;h.acted=false;});
+  G.round=1;G.phase='hero';G.sel=null;G.mode=null;G.logs=[];G.busy=false;TW=0;TH=0;
+  document.getElementById('b-title').textContent=sc.name;
+  document.getElementById('b-round').textContent='Round 1';
+  document.getElementById('b-phase').textContent='Hero Phase';document.getElementById('b-phase').className='phase-tag hero';
+  document.getElementById('b-gold-disp').textContent='Gold: '+G.gold;
+  document.getElementById('ov').classList.remove('show');
+  document.getElementById('boss-intro').classList.remove('show');
+  goBattle();
+  if(sc.isBoss&&sc.bossKey){setTimeout(()=>showBossIntro(sc.bossKey),400);}
+  log(sc.desc,'hi');log('Select a hero portrait, then choose an action.','sys');
+  renderSide();updateBossBar();
+}
+
+/* ============================================================ CANVAS */
+const CV=document.getElementById('bc');
+const CTX=CV.getContext('2d');
+let TW=0,TH=0;
+const PALETTES={plains:{base:'#2d4a1a',mid:'#3a5e22',hi:'#4a7228',edge:'#1e3210',det:['#334e1e','#3f5820','#293f16']},forest:{base:'#1a3010',mid:'#22401a',hi:'#2a4e20',edge:'#121e0a',det:['#1e3614','#28421c','#1a2e10']},mountain:{base:'#3a3020',mid:'#4a3e2a',hi:'#5a4e36',edge:'#262018',det:['#403628','#4e4232','#352c22']},ruins:{base:'#2a2018',mid:'#382e24',hi:'#463a2e',edge:'#1e1812',det:['#302618','#3c2e20','#281e14']},water:{base:'#0a1828',mid:'#0e2038',hi:'#122848',edge:'#060e18',det:['#0c1c30','#0a1a2c','#101e34']}};
+function mb(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function drawTile(ctx,x,y,w,h,ter,seed){
+  const p=PALETTES[ter]||PALETTES.plains,rng=mb(seed);
+  ctx.fillStyle=p.base;ctx.fillRect(x,y,w,h);
+  for(let i=0;i<5;i++){const dx=x+rng()*w,dy=y+rng()*h,ds=1+rng()*3;ctx.fillStyle=p.det[Math.floor(rng()*p.det.length)]||p.mid;ctx.beginPath();ctx.arc(dx,dy,ds,0,Math.PI*2);ctx.fill();}
+  if(ter==='plains'){ctx.strokeStyle='rgba(80,130,40,.18)';ctx.lineWidth=.4;for(let i=0;i<4;i++){const gx=x+rng()*w,gy=y+rng()*h,gl=2+rng()*4;ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx-.4*gl,gy-gl);ctx.stroke();ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx+.3*gl,gy-.9*gl);ctx.stroke();}}
+  if(ter==='forest'){for(let i=0;i<3;i++){const tx=x+5+rng()*(w-10),ty=y+5+rng()*(h-10),tr=4+rng()*5;ctx.fillStyle=p.hi;ctx.beginPath();ctx.arc(tx,ty,tr,0,Math.PI*2);ctx.fill();ctx.fillStyle=p.mid;ctx.beginPath();ctx.arc(tx-1,ty-1,tr*.65,0,Math.PI*2);ctx.fill();}}
+  if(ter==='mountain'){for(let i=0;i<2;i++){const mx=x+8+rng()*(w-16),my=y+h-3,mh=h*.52+rng()*h*.22,mw=w*.42+rng()*w*.18;ctx.fillStyle=p.mid;ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(mx-mw/2,my);ctx.lineTo(mx,my-mh);ctx.closePath();ctx.fill();ctx.fillStyle=p.hi;ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(mx+mw/2,my);ctx.lineTo(mx,my-mh);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(235,225,215,.18)';ctx.beginPath();ctx.moveTo(mx-2,my-mh+5);ctx.lineTo(mx,my-mh);ctx.lineTo(mx+2,my-mh+5);ctx.closePath();ctx.fill();}}
+  if(ter==='ruins'){for(let i=0;i<4;i++){const rx=x+3+rng()*(w-6),ry=y+3+rng()*(h-6),rw=4+rng()*8,rh=3+rng()*5;ctx.fillStyle=p.hi;ctx.fillRect(rx,ry,rw,rh);ctx.strokeStyle=p.edge;ctx.lineWidth=.5;ctx.strokeRect(rx,ry,rw,rh);}}
+  if(ter==='water'){ctx.strokeStyle='rgba(80,150,210,.15)';ctx.lineWidth=.5;for(let i=0;i<3;i++){const wy=y+6+i*(h/3)+rng()*4;ctx.beginPath();ctx.moveTo(x+2,wy);for(let wx=x+2;wx<x+w-2;wx+=5)ctx.quadraticCurveTo(wx+2,wy-2+rng()*4,wx+5,wy);ctx.stroke();}}
+  ctx.strokeStyle=p.edge;ctx.lineWidth=.5;ctx.strokeRect(x+.25,y+.25,w-.5,h-.5);
+}
+function drawHero(ctx,x,y,w,h,u,sel){
+  const cx=x+w/2,cy=y+h/2,r=Math.min(w,h)*.37;
+  if(sel){ctx.save();ctx.strokeStyle='rgba(212,170,64,.5)';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(cx,cy,r+4,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  ctx.fillStyle=sel?'#253a8a':'#1a2e6a';ctx.beginPath();ctx.arc(cx,cy,r+1,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=sel?'#6a9aff':'#4a7adc';ctx.lineWidth=sel?2:1.2;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='rgba(80,130,255,.2)';ctx.beginPath();ctx.arc(cx-r*.2,cy-r*.2,r*.4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=sel?'#d0e0ff':'#9abcff';ctx.font=`bold ${Math.max(7,Math.floor(r*.52))}px Cinzel,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(u.abbr.slice(0,3),cx,cy+1);
+  const bx=x+2,by=y+h-5,bw=w-4,pct=Math.max(0,u.hp/u.mhp);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,bw,3);ctx.fillStyle=pct<.3?'#8a1a1a':pct<.6?'#8a7a10':'#2a8a2a';ctx.fillRect(bx,by,bw*pct,3);
+  if(u.acted){ctx.save();ctx.globalAlpha=.45;ctx.fillStyle='#000';ctx.fillRect(x,y,w,h);ctx.globalAlpha=1;ctx.restore();}
+}
+function drawEnemy(ctx,x,y,w,h,u){
+  const cx=x+w/2,cy=y+h/2,r=Math.min(w,h)*(u.isBoss?.42:.34);
+  const isBoss=u.isBoss,enraged=u.enraged;
+  if(isBoss){ctx.save();ctx.shadowColor='rgba(200,20,20,.6)';ctx.shadowBlur=8;ctx.restore();ctx.strokeStyle=enraged?'rgba(255,80,20,.5)':'rgba(200,20,20,.4)';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(cx,cy,r+5,0,Math.PI*2);ctx.stroke();}
+  ctx.fillStyle=isBoss?(enraged?'#6a0808':'#4a0808'):'#3a0808';
+  ctx.beginPath();ctx.moveTo(cx,cy-r);ctx.lineTo(cx+r,cy);ctx.lineTo(cx,cy+r);ctx.lineTo(cx-r,cy);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=enraged?'#ff4040':(isBoss?'#ee1818':'#cc2020');ctx.lineWidth=isBoss?2:1.5;
+  ctx.beginPath();ctx.moveTo(cx,cy-r);ctx.lineTo(cx+r,cy);ctx.lineTo(cx,cy+r);ctx.lineTo(cx-r,cy);ctx.closePath();ctx.stroke();
+  ctx.fillStyle=isBoss?(enraged?'#ff9a9a':'#ff8a8a'):'#ff8a8a';ctx.font=`bold ${Math.max(7,Math.floor(r*(isBoss?.48:.5)))}px Cinzel,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(u.abbr.slice(0,3),cx,cy+1);
+  const bx=x+2,by=y+h-5,bw=w-4,pct=Math.max(0,u.hp/u.mhp);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,bw,3);ctx.fillStyle=pct<.3?'#6a0808':'#8a2020';ctx.fillRect(bx,by,bw*pct,3);
+  if(isBoss){ctx.fillStyle='rgba(255,80,80,.08)';ctx.fillRect(x,y,w,h);}
+}
+function getMv(){const s=G.sel;if(!s||G.mode!=='move')return[];const sc=SCENARIOS.find(x=>x.id===G.activeSc),res=[];for(let r=0;r<sc.rows;r++)for(let c=0;c<sc.cols;c++){if(sc.terrain[r*sc.cols+c]==='water')continue;if(dist(s,{r,c})>0&&dist(s,{r,c})<=s.mv&&!anyAt(r,c))res.push(r*sc.cols+c);}return res;}
+function getAtk(){const s=G.sel;if(!s||G.mode!=='attack')return[];const sc=SCENARIOS.find(x=>x.id===G.activeSc);return G.enemies.filter(e=>e.hp>0&&dist(s,e)<=1).map(e=>e.r*sc.cols+e.c);}
+function renderBattle(){
+  if(!TW)return;const sc=SCENARIOS.find(x=>x.id===G.activeSc);if(!sc)return;
+  CTX.clearRect(0,0,CV.width,CV.height);const mv=getMv(),atk=getAtk();
+  for(let row=0;row<sc.rows;row++){for(let col=0;col<sc.cols;col++){
+    const i=row*sc.cols+col,ter=sc.terrain[i]||'plains',x=col*TW,y=row*TH;
+    drawTile(CTX,x,y,TW,TH,ter,(row*1000+col)*7919);
+    const s=G.sel;
+    if(s&&s.r===row&&s.c===col&&G.heroes.includes(s)){CTX.save();CTX.strokeStyle='#d4aa40';CTX.lineWidth=2;CTX.setLineDash([]);CTX.strokeRect(x+1,y+1,TW-2,TH-2);CTX.globalAlpha=.18;CTX.fillStyle='#d4aa40';CTX.fillRect(x,y,TW,TH);CTX.globalAlpha=1;CTX.restore();}
+    else if(mv.includes(i)){CTX.save();CTX.strokeStyle='#4aaa4a';CTX.lineWidth=1.5;CTX.setLineDash([3,2]);CTX.strokeRect(x+1,y+1,TW-2,TH-2);CTX.globalAlpha=.2;CTX.fillStyle='#3aaa3a';CTX.fillRect(x,y,TW,TH);CTX.globalAlpha=1;CTX.restore();}
+    else if(atk.includes(i)){CTX.save();CTX.strokeStyle='#cc3030';CTX.lineWidth=1.5;CTX.setLineDash([3,2]);CTX.strokeRect(x+1,y+1,TW-2,TH-2);CTX.globalAlpha=.22;CTX.fillStyle='#cc2020';CTX.fillRect(x,y,TW,TH);CTX.globalAlpha=1;CTX.restore();}
+  }}
+  G.heroes.forEach(h=>{if(h.hp>0)drawHero(CTX,h.c*TW,h.r*TH,TW,TH,h,G.sel===h);});
+  G.enemies.forEach(e=>{if(e.hp>0)drawEnemy(CTX,e.c*TW,e.r*TH,TW,TH,e);});
+  CTX.strokeStyle='rgba(0,0,0,.35)';CTX.lineWidth=.8;CTX.setLineDash([]);
+  const sc2=SCENARIOS.find(x=>x.id===G.activeSc);
+  for(let r=0;r<=sc2.rows;r++){CTX.beginPath();CTX.moveTo(0,r*TH);CTX.lineTo(CV.width,r*TH);CTX.stroke();}
+  for(let c=0;c<=sc2.cols;c++){CTX.beginPath();CTX.moveTo(c*TW,0);CTX.lineTo(c*TW,CV.height);CTX.stroke();}
+}
+function resizeCanvas(){
+  const wrap=document.getElementById('field-wrap'),cw=wrap.clientWidth-10,ch=wrap.clientHeight-10;
+  if(cw<=0||ch<=0)return;CV.width=cw;CV.height=ch;
+  const sc=SCENARIOS.find(x=>x.id===G.activeSc);if(sc){TW=cw/sc.cols;TH=ch/sc.rows;}
+  renderBattle();
+}
+CV.addEventListener('click',e=>{
+  if(G.phase!=='hero'||G.busy)return;
+  const rect=CV.getBoundingClientRect(),col=Math.floor((e.clientX-rect.left)/TW),row=Math.floor((e.clientY-rect.top)/TH);
+  const sc=SCENARIOS.find(x=>x.id===G.activeSc);if(!sc||col<0||col>=sc.cols||row<0||row>=sc.rows)return;
+  tileClick(row,col);
+});
+function tileClick(row,col){
+  const sc=SCENARIOS.find(x=>x.id===G.activeSc),idx=row*sc.cols+col,s=G.sel;
+  if(!s){const h=heroAt(row,col);if(h&&!h.acted)selHero(h);return;}
+  if(G.mode==='move'){
+    if(getMv().includes(idx)&&!anyAt(row,col)){s.r=row;s.c=col;s.ap=Math.max(0,s.ap-1);log(`${s.n} advances.`);G.mode=null;renderBattle();renderSide();}
+    else{const h=heroAt(row,col);if(h)selHero(h);}
+  }else if(G.mode==='attack'){
+    const e=G.enemies.find(x=>x.r===row&&x.c===col&&x.hp>0);
+    if(e&&dist(s,e)<=1){
+      const d=Math.max(1,s.atk+ri(-2,3));e.hp=Math.max(0,e.hp-d);s.ap=Math.max(0,s.ap-2);
+      log(`${s.n} strikes ${e.n} for ${d}.`,'dmg');if(e.hp<=0)log(`${e.n} falls.`,'hi');
+      if(e.isBoss&&e.hp>0){checkBossEnrage(e);updateBossBar();}
+      s.acted=true;G.mode=null;checkEnd();renderBattle();renderSide();
+    }else{const h=heroAt(row,col);if(h)selHero(h);}
+  }else{const h=heroAt(row,col);if(h)selHero(h);}
+}
+function selHero(h){G.sel=h;G.mode=null;renderBattle();renderSide();}
+function setMode(m){if(!G.sel||G.sel.acted||G.phase!=='hero')return;G.mode=G.mode===m?null:m;renderBattle();renderSide();}
+function doAbility(){
+  const s=G.sel;if(!s||s.acted||G.phase!=='hero')return;
+  if(s.abt==='mp'&&s.mp<s.abc){log('Insufficient MP.','sys');return;}
+  if(s.abt==='ap'&&s.ap<s.abc){log('Insufficient AP.','sys');return;}
+  const c=s.abc;
+  if(s.ab==='Heal'){const t=G.heroes.filter(h=>h.hp>0).reduce((a,b)=>b.hp/b.mhp<a.hp/a.mhp?b:a);const amt=ri(10,18);t.hp=Math.min(t.mhp,t.hp+amt);s.mp-=c;log(`Goldmoon restores ${amt} HP to ${t.n}.`,'hel');}
+  else if(s.ab==='Fireball'){const alive=G.enemies.filter(e=>e.hp>0);if(!alive.length){log('No targets.','sys');return;}alive.slice(0,3).forEach(e=>{const d=ri(12,20)+Math.floor(s.atk/2);e.hp=Math.max(0,e.hp-d);log(`Fireball — ${e.n} takes ${d}.`,'mag');if(e.hp<=0)log(`${e.n} falls.`,'hi');else if(e.isBoss){checkBossEnrage(e);updateBossBar();}});s.mp-=c;}
+  else if(s.ab==='Twin Shot'){const tg=G.enemies.filter(e=>e.hp>0&&dist(s,e)<=5);if(!tg.length){log('No targets.','sys');return;}tg.slice(0,2).forEach(e=>{const d=ri(8,14)+Math.floor(s.atk/2);e.hp=Math.max(0,e.hp-d);log(`Arrow — ${e.n} takes ${d}.`,'dmg');if(e.hp<=0)log(`${e.n} falls.`,'hi');else if(e.isBoss){checkBossEnrage(e);updateBossBar();}});s.mp-=c;}
+  else if(s.ab==='Shield Bash'){const adj=G.enemies.filter(e=>e.hp>0&&dist(s,e)<=1);if(!adj.length){log('No adjacent foe.','sys');return;}const t=adj[0];const d=s.atk+ri(4,8);t.hp=Math.max(0,t.hp-d);s.ap-=c;log(`Shield Bash — ${t.n} takes ${d}.`,'dmg');if(t.hp<=0)log(`${t.n} falls.`,'hi');else if(t.isBoss){checkBossEnrage(t);updateBossBar();}}
+  else if(s.ab==='Backstab'){const adj=G.enemies.filter(e=>e.hp>0&&dist(s,e)<=1);if(!adj.length){log('No adjacent foe.','sys');return;}const t=adj[0];const d=ri(16,26)+s.atk;t.hp=Math.max(0,t.hp-d);s.ap-=c;log(`Backstab — ${t.n} takes ${d} critical.`,'mag');if(t.hp<=0)log(`${t.n} falls.`,'hi');else if(t.isBoss){checkBossEnrage(t);updateBossBar();}}
+  s.acted=true;G.mode=null;checkEnd();renderBattle();renderSide();
+}
+function doWait(){if(!G.sel||G.sel.acted||G.phase!=='hero')return;log(`${G.sel.n} holds.`,'sys');G.sel.acted=true;G.mode=null;renderBattle();renderSide();}
+function endTurn(){
+  if(G.phase!=='hero'||G.busy)return;
+  G.heroes.forEach(h=>{h.acted=false;h.ap=h.map;});G.phase='enemy';G.sel=null;G.mode=null;G.busy=true;
+  document.getElementById('b-phase').textContent='Enemy Phase';document.getElementById('b-phase').className='phase-tag enemy';
+  log('— The enemy moves —','sys');renderBattle();renderSide();runEnemies();
+}
+function runEnemies(){
+  const d=DIFF_SETTINGS[currentDiff];
+  const alive=G.enemies.filter(e=>e.hp>0);let i=0;
+  function next(){
+    if(i>=alive.length){G.round++;G.phase='hero';G.busy=false;G.heroes.forEach(h=>{h.acted=false;h.ap=h.map;});document.getElementById('b-round').textContent='Round '+G.round;document.getElementById('b-phase').textContent='Hero Phase';document.getElementById('b-phase').className='phase-tag hero';log('Round '+G.round+' — your move.','hi');renderBattle();renderSide();checkEnd();return;}
+    const e=alive[i++],lh=G.heroes.filter(h=>h.hp>0).sort((a,b)=>dist(e,a)-dist(e,b));if(!lh.length){next();return;}
+    const t=lh[0];
+    if(dist(e,t)<=1){
+      const baseAtk=e.isBoss?e.atk:(e.scaledAtk||Math.round(e.atk*d.dmgMult));
+      const dmg=Math.max(1,baseAtk+ri(-3,2));t.hp=Math.max(0,t.hp-dmg);
+      log(`${e.n}${e.isBoss&&e.enraged?' (ENRAGED)':''} strikes ${t.n} for ${dmg}.`,'dmg');
+      if(t.hp<=0)log(`${t.n} has fallen.`,'hi');
+    }else{const dr=Math.sign(t.r-e.r),dc=Math.sign(t.c-e.c);if(dr&&!anyAt(e.r+dr,e.c))e.r+=dr;else if(dc&&!anyAt(e.r,e.c+dc))e.c+=dc;}
+    renderBattle();setTimeout(next,280);
+  }
+  setTimeout(next,300);
+}
+function checkEnd(){
+  if(G.enemies.every(e=>e.hp<=0)){
+    const sc=SCENARIOS.find(s=>s.id===G.activeSc);
+    if(!G.completed.includes(G.activeSc)){G.completed.push(G.activeSc);G.wins++;sc.unlocks.forEach(u=>{if(!G.unlocked.includes(u))G.unlocked.push(u);});}
+    G.gold+=sc.reward;document.getElementById('b-gold-disp').textContent='Gold: '+G.gold;
+    const fin=sc.id==='finale';const isBoss=sc.isBoss;
+    document.getElementById('ogold').textContent='+'+sc.reward+' Gold earned';
+    document.getElementById('ocard').className='ocard'+(isBoss?' boss-win':'');
+    const icon=fin?'★':isBoss?'⚔':'✓';const title=fin?'Ansalon Freed':isBoss?'Boss Defeated':'Victory';
+    const body=fin?'The War of the Lance is won. Takhisis is banished. Ansalon is free.':isBoss?'The boss has fallen. Your legend grows.':sc.name+' secured. The road ahead is open.';
+    showOv(icon,title,body,fin?'Play Again':'Upgrade Heroes','Return to Map',true);
+  }else if(G.heroes.every(h=>h.hp<=0)){
+    document.getElementById('ogold').textContent='';document.getElementById('ocard').className='ocard';
+    showOv('†','Defeat','The heroes have fallen. Ansalon still needs them.','Retry','Return to Map',true);
+  }
+}
+function showOv(icon,title,body,btn1,btn2,show2){
+  document.getElementById('oi').textContent=icon;document.getElementById('ot').textContent=title;document.getElementById('ot').className='otitle'+(title==='Boss Defeated'?' boss':'');
+  document.getElementById('ob').textContent=body;document.getElementById('oa').textContent=btn1;
+  const b2=document.getElementById('oa2');b2.textContent=btn2;b2.style.display=show2?'block':'none';
+  document.getElementById('ov').classList.add('show');
+}
+
+/* WORKING OVERLAY BUTTONS */
+document.getElementById('oa').addEventListener('click',()=>{
+  const btn=document.getElementById('oa').textContent;
+  document.getElementById('ov').classList.remove('show');
+  if(btn==='Retry'){launchBattle();}
+  else if(btn==='Play Again'){resetGame();goTitle();}
+  else if(btn==='Upgrade Heroes'){goUpgrade();}
+});
+document.getElementById('oa2').addEventListener('click',()=>{
+  document.getElementById('ov').classList.remove('show');
+  G.selNode=null;
+  document.getElementById('node-info').style.display='none';
+  goMap();
+});
+
+function renderSide(){
+  const pr=document.getElementById('portraits');
+  pr.innerHTML=G.heroes.map(h=>{const pct=Math.round(h.hp/h.mhp*100);return `<div class="ppip ${G.sel===h?'on':''} ${h.acted?'done':''}" onclick="selById('${h.id}')" title="${h.n}"><span class="ppip-a">${h.abbr}</span><div class="ppip-hp"><div class="ppip-hf ${pct<25?'crit':pct<50?'low':'ok'}" style="width:${pct}%"></div></div></div>`;}).join('');
+  const s=G.sel;
+  if(!s){document.getElementById('hi-name').textContent='Select a hero';document.getElementById('hi-cls').textContent='Choose a portrait above';['f-hp','f-mp','f-ap'].forEach(id=>document.getElementById(id).style.width='0%');['v-hp','v-mp','v-ap'].forEach(id=>document.getElementById(id).textContent='—');['a-mv','a-at','a-ab','a-wt'].forEach(id=>document.getElementById(id).disabled=true);return;}
+  document.getElementById('hi-name').textContent=s.n;document.getElementById('hi-cls').textContent=s.cls;
+  document.getElementById('f-hp').style.width=Math.round(s.hp/s.mhp*100)+'%';document.getElementById('f-mp').style.width=s.mmp>0?Math.round(s.mp/s.mmp*100)+'%':'0%';document.getElementById('f-ap').style.width=Math.round(s.ap/s.map*100)+'%';
+  document.getElementById('v-hp').textContent=s.hp+'/'+s.mhp;document.getElementById('v-mp').textContent=s.mp+'/'+s.mmp;document.getElementById('v-ap').textContent=s.ap+'/'+s.map;
+  const acted=s.acted||G.phase!=='hero';
+  document.getElementById('a-mv').disabled=acted||s.ap<1;document.getElementById('a-at').disabled=acted||s.ap<2;
+  document.getElementById('a-ab').disabled=acted||(s.abt==='mp'?s.mp<s.abc:s.ap<s.abc);document.getElementById('a-wt').disabled=acted;
+  document.getElementById('a-mv').className='abtn'+(G.mode==='move'?' on':'');document.getElementById('a-at').className='abtn'+(G.mode==='attack'?' on':'');
+  document.getElementById('a-ab').className='abtn ab';document.getElementById('ab-n').textContent=s.ab;document.getElementById('ab-c').textContent=s.abc+(s.abt==='mp'?' MP':' AP');
+}
+function selById(id){const h=G.heroes.find(x=>x.id===id);if(h)selHero(h);}
+window.addEventListener('resize',()=>{if(document.getElementById('battle').classList.contains('active'))resizeCanvas();});
+renderSlide();
+</script>
